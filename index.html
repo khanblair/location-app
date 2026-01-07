@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Alert</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f0f0f0; }
+        button { padding: 20px 40px; font-size: 20px; background-color: #ff4757; color: white; border: none; border-radius: 8px; cursor: pointer; }
+        button:hover { background-color: #ff6b81; }
+        #status { margin-top: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div style="text-align:center;">
+        <button onclick="sendLocation()">🚨 Tap for Help</button>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        function sendLocation() {
+            const status = document.getElementById('status');
+            status.innerText = "Requesting permission...";
+
+            if (!navigator.geolocation) {
+                status.innerText = "Geolocation is not supported by your browser.";
+                return;
+            }
+
+            // 1. Get the Location
+            navigator.geolocation.getCurrentPosition((position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+
+                status.innerText = "Location found! Sending data...";
+
+                // 2. Send to Backend
+                fetch('http://localhost:3000/send-location', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ latitude: lat, longitude: lng })
+                })
+                .then(response => {
+                    if(response.ok) {
+                        status.innerText = "✅ Alert Sent to Email!";
+                    } else {
+                        status.innerText = "❌ Failed to send alert.";
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    status.innerText = "❌ Server error.";
+                });
+
+            }, (error) => {
+                status.innerText = "❌ Permission Denied or Error: " + error.message;
+            });
+        }
+    </script>
+</body>
+</html>
